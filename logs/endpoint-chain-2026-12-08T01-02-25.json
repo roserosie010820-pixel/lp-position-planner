@@ -1,0 +1,11 @@
+{
+  "ranAt": "2026-12-08T01:02:25.685Z",
+  "calls": [
+    {
+      "step": "chain",
+      "endpoint": "(not attempted: no key)",
+      "ok": false,
+      "note": "COINGECKO_API_KEY not set: copy .env.example to .env and put the shared Analyst key in it (key never enters the repo, files, or chat)."
+    }
+  ]
+}

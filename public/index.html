@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LP 仓位规划器 — 同 pair 三家池子横向比</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  .attribution { font-size: 10px; color: #555; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border: 1px solid #ccc; padding: 0.5rem; text-align: left; font-size: 14px; }
+  .note { color: #555; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>LP 仓位规划器</h1>
+<p>帮 LP 在 Solana 上选池子：同一 pair 在 Raydium / Orca / Meteora 的池子横向比，每个池子用真实交易量与价格历史算手续费收入 vs 无常损失。只 paper，不真挪钱、不接钱包。</p>
+<p class="attribution">Powered by CoinGecko · Data by Coingecko API</p>
+
+<label>Pair <input id="pair" value="SOL/USDC"></label>
+<label>拟投金额 (USD) <input id="amount" type="number" value="1000"></label>
+<label>持有期限
+  <select id="days"><option>7</option><option selected>30</option><option>90</option></select> 天
+</label>
+<p class="note">数据每 15 分钟缓存一次；最后更新时间：<span id="updated">—（实现 ①：待端点链跑通后接真实数据）</span></p>
+
+<table>
+  <thead><tr><th>池子 (DEX)</th><th>手续费收入（期限内）</th><th>无常损失（期限内）</th><th>净估计</th><th>风险 flags</th><th>假设</th></tr></thead>
+  <tbody id="rows"><tr><td colspan="6">实现 ①：骨架已就位，端点链跑通后填真实池子数据。不编假池子、不编假收益率。</td></tr></tbody>
+</table>
+
+<p class="note">手续费收入与无常损失由本项目自算，非 CoinGecko 字段。手续费收入 = 池子 24h 交易量 × 费率 ×（拟投金额 / 池子 TVL），按持有期限折算。无常损失 IL = 2·√r/(1+r) − 1，r = 期末价/期初价。</p>
+<p class="note">这个数字是按过去 X 天算的，过去不代表未来；无常损失是按历史价格算的，价格再动它就变。</p>
+<p class="attribution">Powered by CoinGecko · Data by Coingecko API</p>
+</body>
+</html>

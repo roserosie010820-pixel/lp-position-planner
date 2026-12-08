@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+# Env (NEVER commit real keys)
+.env
+.env.local
+# Build
+dist/
+build/
+# Logs
+*.log
+# OS
+.DS_Store
