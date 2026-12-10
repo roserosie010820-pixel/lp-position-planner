@@ -45,8 +45,10 @@ export async function tokenInfo(addresses: string[]): Promise<unknown> {
   });
 }
 
-export async function topHolders(poolAddress: string): Promise<unknown> {
-  return cg(`/onchain/networks/solana/pools/${poolAddress}/top_holders`, {
+export async function topHolders(tokenAddress: string): Promise<unknown> {
+  // Token-level endpoint: pool-level /pools/{pool}/top_holders 404s for every
+  // pool (verified 2026-12-09: megafilter pool + Raydium SOL/USDC pool both 404).
+  return cg(`/onchain/networks/solana/tokens/${tokenAddress}/top_holders`, {
     holders: "20",
   });
 }

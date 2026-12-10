@@ -51,13 +51,17 @@ async function main(): Promise<void> {
     const pools = (info as { data?: unknown[] }).data ?? [];
     log("2-token-info", "/onchain/networks/solana/tokens/multi", true, `${pools.length} token(s), top_pools included`);
 
-    await topHolders(poolAddress);
-    log("3-top-holders", "/onchain/networks/solana/pools/{pool}/top_holders", true, "holders=20");
+    await topHolders(tokenAddress);
+    log("3-top-holders", "/onchain/networks/solana/tokens/{token}/top_holders", true, "holders=20");
 
     const traders = await topTraders(tokenAddress);
-    const traderList = (traders as { data?: Array<{ attributes?: { address?: string } }> }).data ?? [];
+    // Response shape: data is an OBJECT { id, type: "top_trader",
+    // attributes: { traders: [{ address, realized_pnl_usd, ... }] } },
+    // not an array (verified 2026-12-09: 200, traders array inside attributes).
+    const traderList =
+      (traders as { data?: { attributes?: { traders?: Array<{ address?: string }> } } }).data?.attributes?.traders ?? [];
     log("4-top-traders", "/onchain/networks/solana/tokens/{token}/top_traders", true, `${traderList.length} trader(s)`);
-    const wallet = traderList[0]?.attributes?.address;
+    const wallet = traderList[0]?.address;
     if (!wallet) throw new Error("top_traders returned no wallet address for PnL step");
 
     await walletPnl(wallet);
