@@ -1,36 +1,149 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LP 仓位规划器 — 同 pair 三家池子横向比</title>
+<title>LP Position Planner — same pair, three DEXes, real numbers</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
-  .attribution { font-size: 10px; color: #555; }
-  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
-  th, td { border: 1px solid #ccc; padding: 0.5rem; text-align: left; font-size: 14px; }
-  .note { color: #555; font-size: 13px; }
+  :root{--bg:#0a0e14;--panel:#11161f;--panel2:#161c28;--line:#232b3a;--text:#e6edf3;--muted:#8b949e;--green:#14f195;--purple:#9945ff;--red:#ff6b6b;--amber:#ffb454}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 400px at 80% -10%,rgba(153,69,255,.18),transparent),radial-gradient(700px 380px at 0% 0%,rgba(20,241,149,.10),transparent),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 48px}
+  .kicker{color:var(--green);font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:700}
+  h1{font-size:34px;margin:6px 0 8px;line-height:1.15}
+  .sub{color:var(--muted);max-width:720px;line-height:1.55;margin:0 0 20px}
+  .controls{display:flex;flex-wrap:wrap;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:6px;text-transform:uppercase;letter-spacing:.08em}
+  select,input{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 12px;font-size:15px;min-width:130px}
+  select:focus,input:focus{outline:2px solid var(--green);outline-offset:1px}
+  .meta{color:var(--muted);font-size:13px;margin:14px 2px}
+  .meta b{color:var(--text)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px}
+  .card.best{border-color:rgba(20,241,149,.55);box-shadow:0 0 0 1px rgba(20,241,149,.25),0 12px 32px rgba(0,0,0,.35)}
+  .dex{display:flex;justify-content:space-between;align-items:center}
+  .dex h2{margin:0;font-size:20px}
+  .badge{font-size:11px;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:999px;background:rgba(20,241,149,.14);color:var(--green);text-transform:uppercase}
+  .poolname{color:var(--muted);font-size:13px;margin:4px 0 14px;word-break:break-all}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .stat{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+  .stat .v{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:2px}
+  .rows{border-top:1px solid var(--line)}
+  .row{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .row .k{color:var(--muted);font-size:13px}
+  .row.net{font-weight:750;font-size:16px}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  .flags{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+  .flag{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(255,180,84,.13);color:var(--amber);border:1px solid rgba(255,180,84,.35)}
+  .flag.ok{background:rgba(20,241,149,.10);color:var(--green);border-color:rgba(20,241,149,.3)}
+  .note{color:var(--muted);font-size:13px;line-height:1.6;margin-top:18px}
+  .attr{font-size:11px;color:var(--muted);margin-top:22px}
+  .err{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.4);color:#ffb3b3;border-radius:12px;padding:14px}
+  .loading{color:var(--muted);padding:32px 0;text-align:center}
 </style>
 </head>
 <body>
-<h1>LP 仓位规划器</h1>
-<p>帮 LP 在 Solana 上选池子：同一 pair 在 Raydium / Orca / Meteora 的池子横向比，每个池子用真实交易量与价格历史算手续费收入 vs 无常损失。只 paper，不真挪钱、不接钱包。</p>
-<p class="attribution">Powered by CoinGecko · Data by Coingecko API</p>
+<div class="wrap">
+  <div class="kicker">Solana · LP tooling · Paper only</div>
+  <h1>LP Position Planner</h1>
+  <p class="sub">The same pair on Raydium, Orca and Meteora, side by side. Fee income vs impermanent loss, computed from real pool volume and price history — before you put a dollar in. No wallet, no real money moves. <span lang="zh-CN">同 pair 三家池子横向比，先算清楚再下池。</span></p>
 
-<label>Pair <input id="pair" value="SOL/USDC"></label>
-<label>拟投金额 (USD) <input id="amount" type="number" value="1000"></label>
-<label>持有期限
-  <select id="days"><option>7</option><option selected>30</option><option>90</option></select> 天
-</label>
-<p class="note">数据每 15 分钟缓存一次；最后更新时间：<span id="updated">—（实现 ①：待端点链跑通后接真实数据）</span></p>
+  <div class="controls">
+    <label>Pair
+      <select id="pair">
+        <option>SOL/USDC</option><option>JUP/SOL</option>
+      </select>
+    </label>
+    <label>Position size (USD)
+      <input id="amount" type="number" value="1000" min="10" step="10">
+    </label>
+    <label>Holding period
+      <select id="days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select>
+    </label>
+    <label>Assumed fee rate %
+      <input id="feerate" type="number" value="0.05" min="0" step="0.01">
+    </label>
+  </div>
+  <p class="meta" id="meta">Loading live pools…</p>
+  <div id="out"><div class="loading">Fetching Raydium / Orca / Meteora pools from CoinGecko…</div></div>
 
-<table>
-  <thead><tr><th>池子 (DEX)</th><th>手续费收入（期限内）</th><th>无常损失（期限内）</th><th>净估计</th><th>风险 flags</th><th>假设</th></tr></thead>
-  <tbody id="rows"><tr><td colspan="6">实现 ①：骨架已就位，端点链跑通后填真实池子数据。不编假池子、不编假收益率。</td></tr></tbody>
-</table>
+  <p class="note"><b>How the numbers are made (our calculations, not CoinGecko fields):</b>
+  Fee income = pool 24h volume × assumed fee rate × (your amount ÷ pool TVL), scaled to the holding period.
+  Impermanent loss IL = 2·√r/(1+r) − 1, where r = price now ÷ price at the start of the period (daily OHLCV closes).
+  Fee rate is an assumption you can edit — pool fee tiers are not in the API response, so we never pretend otherwise.
+  Past volume and prices do not predict the future; IL moves as price moves.</p>
+  <p class="attr">Powered by CoinGecko · Data by Coingecko API · Endpoints: tokens/{mint}/pools, pools/{pool}/ohlcv/day</p>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let data = null;
+const fmt$ = n => (n<0?"−$":"$") + Math.abs(n).toLocaleString(undefined,{maximumFractionDigits:2});
+const fmtBig = n => "$" + (n>=1e6 ? (n/1e6).toFixed(2)+"M" : n>=1e3 ? (n/1e3).toFixed(1)+"K" : n.toFixed(0));
 
-<p class="note">手续费收入与无常损失由本项目自算，非 CoinGecko 字段。手续费收入 = 池子 24h 交易量 × 费率 ×（拟投金额 / 池子 TVL），按持有期限折算。无常损失 IL = 2·√r/(1+r) − 1，r = 期末价/期初价。</p>
-<p class="note">这个数字是按过去 X 天算的，过去不代表未来；无常损失是按历史价格算的，价格再动它就变。</p>
-<p class="attribution">Powered by CoinGecko · Data by Coingecko API</p>
+function compute(pool, amount, days, feeRatePct){
+  const fee = pool.volume24hUsd * (feeRatePct/100) * (amount/pool.reserveUsd) * days;
+  let il = null, r = null, start = null, end = null;
+  if (pool.closes.length > days){
+    end = pool.closes[pool.closes.length-1];
+    start = pool.closes[pool.closes.length-1-days];
+    r = end/start;
+    il = ((2*Math.sqrt(r))/(1+r)-1) * amount;
+  }
+  return { fee, il, r, start, end, net: il===null?null:fee+il };
+}
+function flags(pool){
+  const f = [];
+  if (pool.reserveUsd < 50000) f.push("TVL < $50K");
+  const ageDays = (Date.now()-Date.parse(pool.poolCreatedAt))/86400000;
+  if (ageDays < 7) f.push("pool < 7d old");
+  if (pool.volume24hUsd > pool.reserveUsd*3) f.push("volume ≫ TVL — churny");
+  if (Math.abs(pool.priceChange24hPct) > 10) f.push("24h move > 10%");
+  return f;
+}
+function render(){
+  if (!data) return;
+  const amount = Number($("amount").value)||1000, days = Number($("days").value), fr = Number($("feerate").value)||0;
+  const rows = data.pools.map(p => ({p, c: compute(p, amount, days, fr)}));
+  const bestNet = Math.max(...rows.map(x=>x.c.net ?? -Infinity));
+  $("meta").innerHTML = `<b>${data.pair}</b> · ${data.pools.length} DEX pools compared · updated ${new Date(data.updatedAt).toLocaleString()} · cached 15 min · position ${fmt$(amount)} over ${days} days`;
+  $("out").innerHTML = `<div class="cards">` + rows.map(({p,c})=>{
+    const fl = flags(p);
+    return `<article class="card ${c.net===bestNet?"best":""}">
+      <div class="dex"><h2>${p.family}</h2>${c.net===bestNet?'<span class="badge">Best net</span>':""}</div>
+      <div class="poolname">${p.name} · ${p.dexId} · ${p.address.slice(0,6)}…${p.address.slice(-4)}</div>
+      <div class="stats">
+        <div class="stat"><div class="k">TVL (reserve)</div><div class="v">${fmtBig(p.reserveUsd)}</div></div>
+        <div class="stat"><div class="k">Volume 24h</div><div class="v">${fmtBig(p.volume24hUsd)}</div></div>
+        <div class="stat"><div class="k">Price</div><div class="v">$${p.priceUsd.toLocaleString(undefined,{maximumFractionDigits:4})}</div></div>
+        <div class="stat"><div class="k">Trades 24h</div><div class="v">${p.txns24h.toLocaleString()}</div></div>
+      </div>
+      <div class="rows">
+        <div class="row"><span class="k">Fee income (${days}d, est.)</span><span class="pos">+${fmt$(c.fee)}</span></div>
+        <div class="row"><span class="k">Impermanent loss (${days}d hist.)</span><span class="${c.il!==null&&c.il<0?"neg":""}">${c.il===null?"no history":fmt$(c.il)}</span></div>
+        <div class="row net"><span class="k">Net estimate</span><span class="${c.net>=0?"pos":"neg"}">${c.net===null?"—":fmt$(c.net)}</span></div>
+      </div>
+      ${c.r!==null?`<p class="note" style="margin:10px 0 0">Price ${c.start.toFixed(2)} → ${c.end.toFixed(2)} (r = ${c.r.toFixed(3)}) over ${days}d</p>`:""}
+      <div class="flags">${fl.length?fl.map(f=>`<span class="flag">⚠ ${f}</span>`).join(""):'<span class="flag ok">no risk flags</span>'}</div>
+    </article>`;
+  }).join("") + `</div>`;
+}
+async function load(){
+  $("out").innerHTML = `<div class="loading">Fetching pools…</div>`;
+  try{
+    const r = await fetch(`/api/pools?pair=${encodeURIComponent($("pair").value)}`);
+    data = await r.json();
+    if (data.error) throw new Error(data.error);
+    if (!data.pools.length) throw new Error("No Raydium/Orca/Meteora pool found for this pair in the top pages.");
+    render();
+  }catch(e){
+    $("out").innerHTML = `<div class="err">Could not load live data: ${e.message}. Check the server log and that COINGECKO_API_KEY is set in .env.</div>`;
+    $("meta").textContent = "";
+  }
+}
+$("pair").addEventListener("change", load);
+for (const id of ["amount","days","feerate"]) $(id).addEventListener("input", render);
+load();
+</script>
 </body>
 </html>

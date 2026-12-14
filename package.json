@@ -1,1 +1,16 @@
-{"description":"LP position planner: compare the same pair across Raydium / Orca / Meteora pools on Solana using real CoinGecko onchain data. Paper only, no wallet, no real money moves.","engines":{"node":">=22"},"license":"MIT","name":"lp-position-planner","private":true,"scripts":{"chain":"node src/chain/check-endpoints.ts","check":"node --check src/chain/check-endpoints.ts"},"type":"module","version":"0.1.0"}
+{
+  "description": "LP position planner: compare the same pair across Raydium / Orca / Meteora pools on Solana using real CoinGecko onchain data. Paper only, no wallet, no real money moves.",
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "name": "lp-position-planner",
+  "private": true,
+  "scripts": {
+    "chain": "node src/chain/check-endpoints.ts",
+    "check": "node --check src/chain/check-endpoints.ts && node --check src/serve.ts",
+    "serve": "node src/serve.ts"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

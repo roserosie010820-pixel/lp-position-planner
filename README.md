@@ -73,3 +73,17 @@ COINGECKO_API_KEY=<redacted>
 ## Attribution
 
 Powered by CoinGecko · Data by Coingecko API。本产品与 CoinGecko 无背书、赞助或关联关系。
+
+## Run the live dashboard (implementation ②, 2026-12-14)
+
+```bash
+cp .env.example .env   # put the shared Analyst key in .env (never commit it)
+npm run serve          # http://127.0.0.1:5174/
+```
+
+The page compares the same pair (SOL/USDC, JUP/SOL) across Raydium / Orca /
+Meteora with live reserve, 24h volume, price and trades, and computes fee
+income vs impermanent loss for your position size and holding period
+(7/30/90d). Data: `tokens/{mint}/pools` + `pools/{pool}/ohlcv/day`, cached
+15 minutes, key stays server-side. Fee rate is an editable assumption
+(default 0.05%) because pool fee tiers are not in the API response.
